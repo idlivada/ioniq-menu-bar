@@ -1,0 +1,7 @@
+{
+  "errorCode": 502,
+  "errorSubCode": "HT_533",
+  "errorMessage": "A previous request is still in progress.",
+  "systemName": "HATA",
+  "functionName": "remoteVehicleStatus"
+}

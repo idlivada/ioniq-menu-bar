@@ -1,0 +1,6 @@
+{
+  "errorCode": "9789",
+  "errorMessage": "Service failed",
+  "systemName": "HATA",
+  "functionName": "remoteDoorLock"
+}

@@ -1,0 +1,26 @@
+{
+  "vehicleStatus": {
+    "dateTime": "2026-11-15T18:20:30Z",
+    "doorLock": false,
+    "doorOpen": { "frontLeft": 0, "frontRight": 0, "backLeft": 0, "backRight": 0 },
+    "trunkOpen": false,
+    "hoodOpen": false,
+    "engine": false,
+    "battery": { "batSoc": 87, "batState": 0 },
+    "evStatus": {
+      "batteryCharge": true,
+      "batteryStatus": 72,
+      "batteryPlugin": 2,
+      "realTimePower": 7.2,
+      "drvDistance": [
+        {
+          "rangeByFuel": {
+            "evModeRange": { "value": 201, "unit": 3 },
+            "totalAvailableRange": { "value": 201, "unit": 3 }
+          }
+        }
+      ]
+    },
+    "odometer": 12346.1
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "enrolledVehicleDetails": [
+    {
+      "vehicleDetails": {
+        "regid": "REG-IONIQ-001",
+        "nickName": "Ioniq 5",
+        "vin": "KM8KRDAF1PU000001",
+        "evStatus": "E",
+        "modelCode": "IONIQ 5",
+        "vehicleGeneration": "3",
+        "enrollmentStatus": "ACTIVE",
+        "enrollmentDate": "20230415",
+        "odometer": "12345.6"
+      }
+    },
+    {
+      "vehicleDetails": {
+        "regid": "REG-SONATA-002",
+        "vin": "5NPE24AF0FH000002",
+        "evStatus": "N",
+        "modelCode": "SONATA",
+        "vehicleGeneration": "2",
+        "enrollmentStatus": "CANCELLED"
+      }
+    }
+  ]
+}
