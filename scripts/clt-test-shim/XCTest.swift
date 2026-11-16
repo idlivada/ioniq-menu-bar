@@ -82,3 +82,24 @@ public func XCTAssertThrowsError<T>(_ expression: @autoclosure () throws -> T, _
         errorHandler(error)
     }
 }
+
+public func XCTAssertNoThrow<T>(_ expression: @autoclosure () throws -> T, _ message: @autoclosure () -> String = "",
+                                file: StaticString = #filePath, line: UInt = #line) {
+    do {
+        _ = try expression()
+    } catch {
+        record(describe(message, "unexpected error: \(error)"), file: file, line: line)
+    }
+}
+
+public struct XCTUnwrapError: Error, CustomStringConvertible {
+    public let description: String
+}
+
+public func XCTUnwrap<T>(_ expression: @autoclosure () throws -> T?, _ message: @autoclosure () -> String = "",
+                         file: StaticString = #filePath, line: UInt = #line) throws -> T {
+    if let value = try expression() { return value }
+    let text = describe(message, "XCTUnwrap found nil")
+    record(text, file: file, line: line)
+    throw XCTUnwrapError(description: text)
+}

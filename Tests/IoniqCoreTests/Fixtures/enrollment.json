@@ -1,27 +1,142 @@
 {
   "enrolledVehicleDetails": [
     {
+      "packageDetails": [
+        {
+          "assetNumber": "A-S00000001",
+          "subscriptionType": "Included",
+          "displayCategory": "Basic||YES",
+          "packageId": "8a12873f86e0b60c0186e103a67074d2",
+          "term": "240",
+          "renewalDate": "20450207000000",
+          "packageType": "Basic",
+          "startDate": "20250207000000"
+        }
+      ],
+      "driverDetails": [
+        {
+          "driverAddressDetails": [
+            { "city": "Springfield", "postalCode": "00000", "type": "PRIMARY", "region": "CA" }
+          ],
+          "driver": {
+            "accountId": "1000001",
+            "firstName": "Jane",
+            "lastName": "Driver",
+            "phonesOptIn": [],
+            "tncId": "36",
+            "loginId": "driver@example.com",
+            "preferredDealerCode": "CA01G",
+            "driverUserProfile": "N",
+            "phones": [],
+            "idmId": "AAAA0000",
+            "userId": "driver@example.com",
+            "email": "driver@example.com"
+          }
+        }
+      ],
       "vehicleDetails": {
-        "regid": "REG-IONIQ-001",
-        "nickName": "Ioniq 5",
-        "vin": "KM8KRDAF1PU000001",
-        "evStatus": "E",
-        "modelCode": "IONIQ 5",
-        "vehicleGeneration": "3",
-        "enrollmentStatus": "ACTIVE",
+        "svrStatus": "NONE",
+        "remoteStartWakeupDays": "four",
         "enrollmentDate": "20230415",
-        "odometer": "12345.6"
-      }
+        "svdDay": "06",
+        "trim": "LIMITED",
+        "modelCode": "IONIQ 5",
+        "ubiCapabilityInd": "B",
+        "vin": "KM8KRDAF1PU000001",
+        "enrollmentId": "1000001",
+        "odometer": "19866",
+        "nickName": "Ioniq 5",
+        "evStatus": "E",
+        "modelYear": "2024",
+        "vehicleGeneration": "3",
+        "starttype": "KEY",
+        "bluelinkEnabled": true,
+        "odometerUpdateDate": "20261115195810",
+        "fatcAvailable": "Y",
+        "color": "TEAL",
+        "brandIndicator": "H",
+        "deviceStatus": "ENROLLED",
+        "regid": "REG-IONIQ-001",
+        "blueLink": "Y",
+        "additionalVehicleDetails": {
+          "productName": "Bluelink+",
+          "mqttCapable": "N",
+          "vehicleModemType": "4G (NEEV23.USA.S5W_M.V016.010.260903)",
+          "targetSOCLevelMax": 100,
+          "frunkOption": "N"
+        },
+        "transmissiontype": "AUTO",
+        "bluelinkEnrolled": true,
+        "targetSOCLevel": "50",
+        "hmaModel": "NE1",
+        "series": "IONIQ 5",
+        "enrollmentStatus": "ACTIVE",
+        "userprofilestatus": "Y"
+      },
+      "roleDetails": [
+        { "roleCode": "OWN", "roleName": "OWNER" },
+        { "roleCode": "SUB", "roleName": "SUBSCRIBER" }
+      ],
+      "responseHeaderMap": {}
     },
     {
+      "packageDetails": [],
+      "driverDetails": [],
       "vehicleDetails": {
-        "regid": "REG-SONATA-002",
-        "vin": "5NPE24AF0FH000002",
-        "evStatus": "N",
+        "svrStatus": "NONE",
+        "enrollmentDate": "20190301",
+        "trim": "SE",
         "modelCode": "SONATA",
+        "vin": "5NPE24AF0FH000002",
+        "enrollmentId": "1000002",
+        "odometer": 54321,
+        "evStatus": "N",
+        "modelYear": "2019",
         "vehicleGeneration": "2",
+        "bluelinkEnabled": false,
+        "deviceStatus": "CANCELLED",
+        "regid": "REG-SONATA-002",
+        "blueLink": "N",
+        "bluelinkEnrolled": false,
+        "series": "SONATA",
         "enrollmentStatus": "CANCELLED"
-      }
+      },
+      "roleDetails": [
+        { "roleCode": "OWN", "roleName": "OWNER" }
+      ],
+      "responseHeaderMap": {}
     }
-  ]
+  ],
+  "addressDetails": [
+    { "city": "Springfield", "street": "1 Example Street", "postalCode": "00000", "type": "PRIMARY", "region": "CA" }
+  ],
+  "user": {
+    "lastName": "Owner",
+    "phonesOptIn": [
+      { "number": "5555550100", "primaryPhoneIndicator": "YES", "fccOptIn": "", "type": "MOBILE" }
+    ],
+    "loginId": "owner@example.com",
+    "tncFlag": "N",
+    "phones": [
+      { "number": "5555550100", "type": "cell", "order": 1 }
+    ],
+    "collisionAssistanceFlag": "Y",
+    "userId": "owner@example.com",
+    "notificationEmail": "owner@example.com",
+    "towServiceFlag": "Y",
+    "accountId": "1000000",
+    "firstName": "Alex",
+    "mobileDetectionFlag": "Y",
+    "additionalUserDetails": {
+      "billingAccountNumber": "A00000000",
+      "geoLocationConsent": "Y",
+      "emailVerifyStatus": "Y",
+      "telematicsPhoneNumber": "5555550100",
+      "timezoneOffset": -8,
+      "timezoneAbbr": "PST"
+    },
+    "isProspectUser": false,
+    "idmId": "BBBB0000",
+    "email": "owner@example.com"
+  }
 }

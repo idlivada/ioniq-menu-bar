@@ -71,16 +71,42 @@ enum JSON {
 
 /// Strips secrets from raw API bodies before they reach a log file.
 public enum Redactor {
+    /// Credentials and tokens. Always string-valued in Bluelink responses.
     private static let secretKeys = [
         "access_token", "refresh_token", "accessToken", "refreshToken",
         "blueLinkServicePin", "password", "pin",
     ]
 
-    public static func redact(_ text: String) -> String {
+    /// Personal data that the enrollment and status responses carry: account
+    /// holder and driver identity, contact details, home address, vehicle
+    /// location and account numbers. Values may be strings or numbers.
+    private static let personalKeys = [
+        "username", "loginId", "userId", "email", "notificationEmail",
+        "firstName", "lastName", "number", "telematicsPhoneNumber",
+        "street", "city", "postalCode",
+        "lat", "lon", "alt",
+        "accountId", "billingAccountNumber", "idmId", "nadid", "enrollmentCode",
+    ]
+
+    private static let secretRegex: NSRegularExpression? = {
         let keys = secretKeys.joined(separator: "|")
-        let pattern = "\"(\(keys))\"\\s*:\\s*\"[^\"]*\""
-        guard let regex = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive]) else { return text }
-        let range = NSRange(text.startIndex..., in: text)
-        return regex.stringByReplacingMatches(in: text, options: [], range: range, withTemplate: "\"$1\":\"***\"")
+        return try? NSRegularExpression(pattern: "\"(\(keys))\"\\s*:\\s*\"[^\"]*\"", options: [.caseInsensitive])
+    }()
+
+    private static let personalRegex: NSRegularExpression? = {
+        let keys = personalKeys.joined(separator: "|")
+        return try? NSRegularExpression(pattern: "\"(\(keys))\"\\s*:\\s*(\"[^\"]*\"|-?[0-9][0-9.eE+-]*)", options: [])
+    }()
+
+    /// Strips credentials, tokens and personal data from a JSON text so that
+    /// `--raw` output and the debug log are safe to attach to a bug report.
+    public static func redact(_ text: String) -> String {
+        var result = text
+        for regex in [secretRegex, personalRegex] {
+            guard let regex else { continue }
+            let range = NSRange(result.startIndex..., in: result)
+            result = regex.stringByReplacingMatches(in: result, options: [], range: range, withTemplate: "\"$1\":\"***\"")
+        }
+        return result
     }
 }

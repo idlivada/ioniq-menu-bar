@@ -1,26 +1,90 @@
 {
+  "locationAccessInfo": "1",
+  "hataTID": "00000000-0000-0000-0000-000000000000",
   "vehicleStatus": {
     "dateTime": "2026-11-15T18:20:30Z",
-    "doorLock": false,
-    "doorOpen": { "frontLeft": 0, "frontRight": 0, "backLeft": 0, "backRight": 0 },
-    "trunkOpen": false,
-    "hoodOpen": false,
+    "acc": false,
+    "fuelLevel": 0,
+    "defrostStatus": "false",
+    "transCond": true,
+    "tirePressure": {},
+    "doorLockStatus": "false",
+    "doorOpen": { "frontRight": 0, "frontLeft": 0, "backLeft": 0, "backRight": 0 },
+    "washerFluidStatus": false,
+    "battery": { "powerAutoCutMode": 2, "batSoc": 87, "batState": 0, "sjbDeliveryMode": 1 },
+    "hazardStatus": 0,
+    "vehicleLocation": { "coord": { "alt": 0.0, "lon": 0.0, "type": 0.0, "lat": 0.0 } },
+    "ign3": false,
+    "ignitionStatus": "false",
+    "lowFuelLight": false,
+    "sideBackWindowHeat": 0,
+    "dte": { "unit": 3, "value": 201 },
     "engine": false,
-    "battery": { "batSoc": 87, "batState": 0 },
+    "hoodOpen": false,
+    "breakOilStatus": false,
+    "airConditionStatus": "false",
+    "windowOpen": { "frontRight": 0, "frontLeft": 0, "backLeft": 0, "backRight": 0 },
+    "smartKeyBatteryWarning": false,
+    "steerWheelHeat": 0,
+    "tailLampStatus": 0,
+    "trunkOpen": false,
+    "doorLock": false,
+    "odometer": 12346.1,
+    "airCtrlOn": false,
+    "airTemp": { "unit": 1, "hvacTempType": 1, "value": "OFF" },
     "evStatus": {
+      "valueDiff": 0,
+      "remainTime2": {
+        "etc3": { "unit": 0, "value": 60 },
+        "etc2": { "unit": 1, "value": 600 },
+        "atc": { "unit": 1, "value": 95 },
+        "etc1": { "unit": 1, "value": 37 }
+      },
+      "batteryPlugin": 2,
+      "remainTime": [ { "unit": 1, "value": 95 } ],
+      "v2L": false,
+      "wirelessCharging": false,
+      "timeDiff": 0,
       "batteryCharge": true,
       "batteryStatus": 72,
-      "batteryPlugin": 2,
-      "realTimePower": 7.2,
+      "disChargeRemaintime": 0,
+      "batteryDisChargePlugin": 0,
+      "batteryDisCharge": false,
       "drvDistance": [
         {
           "rangeByFuel": {
-            "evModeRange": { "value": 201, "unit": 3 },
-            "totalAvailableRange": { "value": 201, "unit": 3 }
-          }
+            "totalAvailableRange": { "unit": 3, "value": 201 },
+            "evModeRange": { "unit": 3, "value": 201 }
+          },
+          "type": 0
         }
-      ]
+      ],
+      "reservChargeInfos": {
+        "targetSOClist": [
+          { "dte": { "rangeByFuel": { "evModeRange": { "unit": 70, "value": 488 } }, "type": 2 }, "plugType": 0, "targetSOClevel": 100 },
+          { "dte": { "rangeByFuel": { "evModeRange": { "unit": 70, "value": 381 } }, "type": 2 }, "plugType": 1, "targetSOClevel": 80 }
+        ],
+        "reservChargeInfo": {
+          "dateTime": "2026/11/15T21:38:26Z",
+          "reservChargeInfoDetail": {
+            "reservChargeSet": true,
+            "reservFatcSet": { "defrost": false, "airTemp": { "unit": 1, "value": "71.0" }, "airCtrl": 0 },
+            "reservInfo": { "time": { "timeSection": 0, "time": "0530" }, "day": [0, 1, 2, 3, 4, 5, 6] }
+          }
+        },
+        "reservFlag": 1
+      },
+      "chargePortDoorOpen": 0
     },
-    "odometer": 12346.1
+    "sleepModeCheck": true,
+    "defrost": false,
+    "tirePressureLamp": {
+      "tirePressureWarningLampRearLeft": 0,
+      "tirePressureWarningLampFrontLeft": 0,
+      "tirePressureWarningLampFrontRight": 0,
+      "tirePressureWarningLampAll": 0,
+      "tirePressureWarningLampRearRight": 0
+    },
+    "trunkOpenStatus": "false"
   }
 }

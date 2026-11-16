@@ -110,4 +110,24 @@ final class BluelinkParsingTests: XCTestCase {
         XCTAssertFalse(redacted.contains("1234"))
         XCTAssertTrue(redacted.contains("\"batteryStatus\":72"))
     }
+
+    func testRedactorHidesPersonalData() throws {
+        let enrollment = try XCTUnwrap(String(data: Fixture.data("enrollment"), encoding: .utf8))
+        let redacted = Redactor.redact(enrollment)
+        for leak in ["owner@example.com", "driver@example.com", "5555550100", "1 Example Street",
+                     "Springfield", "\"Alex\"", "\"Owner\"", "A00000000", "BBBB0000"] {
+            XCTAssertFalse(redacted.contains(leak), "\(leak) survived redaction")
+        }
+        // Vehicle identifiers stay visible: they are what a bug report needs.
+        XCTAssertTrue(redacted.contains("KM8KRDAF1PU000001"))
+        XCTAssertTrue(redacted.contains("REG-IONIQ-001"))
+        XCTAssertTrue(redacted.contains("\"enrollmentStatus\": \"ACTIVE\""))
+        XCTAssertNoThrow(try JSON.parse(Data(redacted.utf8)), "redacted output is still valid JSON")
+
+        let status = Redactor.redact(#"{"vehicleLocation":{"coord":{"alt":25.0,"lon":-122.09772777,"type":0.0,"lat":37.38716666}},"username":"me@example.com"}"#)
+        XCTAssertFalse(status.contains("122.09"))
+        XCTAssertFalse(status.contains("37.38"))
+        XCTAssertFalse(status.contains("me@example.com"))
+        XCTAssertTrue(status.contains("\"type\":0.0"))
+    }
 }

@@ -56,7 +56,7 @@ export BLUELINK_USERNAME=you@example.com BLUELINK_PASSWORD=… BLUELINK_PIN=1234
 .build/debug/ioniq-cli unlock --vin KMH…
 ```
 
-Add `--raw` to print every API response (tokens, password and PIN redacted) to stderr.
+Add `--raw` to print every API response to stderr. Tokens, password, PIN and personal data (name, email, phone, address, account numbers, vehicle location) are redacted; VINs stay visible.
 
 ## Build from source
 
@@ -78,7 +78,7 @@ Releases are built by GitHub Actions when a `v*` tag is pushed.
 - **"The vehicle is still processing a previous request"** — Hyundai is busy with an earlier command (often a force refresh). Wait a minute.
 - **Lock state wrong / stale** — the app shows what the car last reported. Use **Refresh from car…** once to be sure.
 - **Keychain prompt after updating** — the app is ad-hoc signed, so each new build is a new identity to Keychain. Click **Always Allow**.
-- **Debug log** — Settings → Diagnostics → *Log API responses* writes redacted traffic to `~/Library/Logs/IoniqBar/bluelink.log`. Attach it to bug reports.
+- **Debug log** — Settings → Diagnostics → *Log API responses* writes API traffic to `~/Library/Logs/IoniqBar/bluelink.log` with tokens, credentials and personal data (name, email, phone, address, account numbers, vehicle location) redacted. VINs stay visible. Attach it to bug reports.
 
 ## Limitations
 
