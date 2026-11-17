@@ -16,6 +16,7 @@ swift test                         # unit tests — REQUIRES XCODE (XCTest is no
 swift test --filter BluelinkParsingTests/testVehiclesParsesEveryEnrolledEntry   # single test (Xcode only)
 scripts/test-clt.sh                # same tests on a CLT-only Mac (all tests; no filter)
 scripts/build-app.sh [v0.1.0]      # dist/IoniqBar.app + zip, universal, ad-hoc signed
+SIGN_IDENTITY="Ioniq Bar Dev" scripts/build-app.sh   # sign with a self-signed cert so Keychain stops re-prompting between dev builds
 ARCHS=arm64 scripts/build-app.sh   # single-arch, faster
 ```
 
@@ -27,7 +28,7 @@ The development machine has **only the Command Line Tools, no Xcode** (`xcode-se
 
 - `swift test` fails with "no such module 'XCTest'". Use `scripts/test-clt.sh`. CI (GitHub Actions, `macos-latest`) has Xcode and runs the real `swift test`, so both paths must keep working.
 - `swift build --arch a --arch b` fails (needs xcbuild). `build-app.sh` builds once per `--triple` and `lipo`s the results.
-- No Apple Developer account: releases are ad-hoc signed (`codesign --sign -`). Users right-click → Open. Keep it that way unless told otherwise.
+- No Apple Developer account: releases are ad-hoc signed (`codesign --sign -`). Users right-click → Open. Keep it that way unless told otherwise. `build-app.sh` honours `SIGN_IDENTITY` for local builds only (a self-signed "Code Signing" cert created in Keychain Access; see README).
 
 ### How `scripts/test-clt.sh` works (and what it tolerates)
 
@@ -55,7 +56,7 @@ Three SwiftPM targets; the dependency direction is strictly `IoniqBar` / `IoniqC
 - **`VehicleStore`** (`@MainActor @Observable`) is the single source of truth for the UI: snapshots, per-VIN `busy` set, per-VIN errors and `notices`, poll loop, the `AutoLockMonitor`, and notifications. Views read it from the environment. There is one `BluelinkSession` per store, rebuilt by `reconnect()` whenever credentials change. All commands go through `perform(_:vin:)`; `locate(vin:)` opens the Google Maps URL via `NSWorkspace`.
 - **Polling**: normal cadence is `pollMinutes` reading Hyundai's *cached* state (does not wake the car). While an auto-lock-armed car is unlocked, or a left-unlocked reminder is pending, `nextPollDelay` shortens to land near the deadline, floor 30 s, cap 2 min. **Force refresh** (wakes the car over cellular) is only ever user-initiated; never add an automatic one.
 - **Notifications** are edge-triggered in `merge` by comparing the previous and new snapshot (charging true→false while plugged in; battery crossing below the threshold with a re-arm 5 points above it). The left-unlocked reminder reuses `AutoLockMonitor.unlockedSince`, which the monitor tracks for every VIN regardless of enablement. `merge` also carries the last known `location` forward because status re-reads do not include it.
-- **Persistence**: preferences in `UserDefaults` via `AppSettings`; credentials in Keychain via `KeychainStore` (service `com.pawandeshpande.ioniqbar`, one generic-password item per field). Because the app is ad-hoc signed, every new build is a new Keychain identity and macOS re-prompts.
+- **Persistence**: preferences in `UserDefaults` via `AppSettings`; credentials in Keychain via `KeychainStore` (service `com.pawandeshpande.ioniqbar`, a single generic-password item `credentials` holding JSON; older per-field items are migrated and deleted on first load). Because ad-hoc builds have no stable identity, every new build re-prompts for Keychain access unless signed with `SIGN_IDENTITY`.
 - **Notifications** need a real `.app` bundle; `notify()` is a no-op under `swift run`. Test them with `scripts/build-app.sh` and `open dist/IoniqBar.app`.
 - `DebugLog` writes redacted API traffic to `~/Library/Logs/IoniqBar/bluelink.log` when Settings → Diagnostics enables it.
 

@@ -7,7 +7,7 @@ struct SettingsView: View {
 
     @Environment(VehicleStore.self) private var store
 
-    @State private var username = KeychainStore.read(.username) ?? ""
+    @State private var username = KeychainStore.savedUsername ?? ""
     @State private var password = ""
     @State private var pin = ""
     @State private var connectionMessage: String?

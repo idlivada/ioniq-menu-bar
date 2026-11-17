@@ -102,6 +102,16 @@ scripts/build-app.sh   # dist/IoniqBar.app + zip (universal, ad-hoc signed)
 
 Releases are built by GitHub Actions when a `v*` tag is pushed.
 
+### Avoiding Keychain prompts while developing
+
+Ad-hoc signed builds have no stable identity, so macOS asks for Keychain access again after every rebuild. For local builds, sign with a self-signed certificate instead:
+
+1. Keychain Access → **Keychain Access ▸ Certificate Assistant ▸ Create a Certificate…**
+2. Name: `Ioniq Bar Dev`, Identity Type: *Self Signed Root*, Certificate Type: **Code Signing** → Create.
+3. Build with `SIGN_IDENTITY="Ioniq Bar Dev" scripts/build-app.sh`.
+
+The first launch of such a build prompts once per credential item (click **Always Allow**); later rebuilds reuse the identity and do not prompt. Releases keep ad-hoc signing.
+
 ## Troubleshooting
 
 - **"Sign-in failed"** — check email, password and PIN in Settings → **Test**. The PIN is the 4-digit Bluelink PIN you set in the MyHyundai app, not your password.
@@ -109,7 +119,7 @@ Releases are built by GitHub Actions when a `v*` tag is pushed.
 - **"The vehicle rejected the … command"** — the car refused, for example *charge start* while unplugged, or *climate start* with a door open. The app does not retry.
 - **"no location for this vehicle"** — Hyundai has no position fix for the car yet. Try *Refresh from car…* once, then *Find in Google Maps* again.
 - **Lock state wrong / stale** — the app shows what the car last reported. Use **Refresh from car…** once to be sure.
-- **Keychain prompt after updating** — the app is ad-hoc signed, so each new build is a new identity to Keychain. Click **Always Allow**.
+- **Keychain prompt after updating** — the app is ad-hoc signed, so each new build is a new identity to Keychain. Enter your Mac login password and click **Always Allow**. If you build locally, see *Avoiding Keychain prompts while developing* above.
 - **Debug log** — Settings → Diagnostics → *Log API responses* writes API traffic to `~/Library/Logs/IoniqBar/bluelink.log` with tokens, credentials and personal data (name, email, phone, address, account numbers, vehicle location) redacted. VINs stay visible. Attach it to bug reports.
 
 ## Limitations

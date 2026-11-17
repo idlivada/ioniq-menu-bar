@@ -13,6 +13,10 @@ VERSION="${1:-${VERSION:-0.0.0-dev}}"
 VERSION="${VERSION#v}"
 BUILD_NUMBER="${BUILD_NUMBER:-$(date -u +%Y%m%d%H%M)}"
 ARCHS=(${ARCHS:-arm64 x86_64})
+# "-" is ad-hoc (what releases ship). For local development set SIGN_IDENTITY to
+# the name of a self-signed "Code Signing" certificate in your login keychain so
+# every rebuild keeps the same identity and Keychain stops re-prompting.
+SIGN_IDENTITY="${SIGN_IDENTITY:--}"
 
 # One build per architecture via --triple (works with the Command Line Tools
 # alone; `--arch a --arch b` needs Xcode's xcbuild), then lipo them together.
@@ -36,8 +40,12 @@ fi
 sed -e "s/__VERSION__/$VERSION/" -e "s/__BUILD__/$BUILD_NUMBER/" Packaging/Info.plist > "$APP/Contents/Info.plist"
 printf 'APPL????' > "$APP/Contents/PkgInfo"
 
-echo "▸ codesign (ad-hoc)"
-codesign --force --deep --sign - --identifier com.pawandeshpande.ioniqbar "$APP"
+if [ "$SIGN_IDENTITY" = "-" ]; then
+  echo "▸ codesign (ad-hoc)"
+else
+  echo "▸ codesign ($SIGN_IDENTITY)"
+fi
+codesign --force --deep --sign "$SIGN_IDENTITY" --identifier com.pawandeshpande.ioniqbar "$APP"
 codesign --verify --verbose=1 "$APP"
 
 ZIP="dist/IoniqBar-$VERSION.zip"
