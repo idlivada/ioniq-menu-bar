@@ -4,11 +4,14 @@ A macOS menu bar app for Hyundai vehicles on **Bluelink USA**. Built for an Ioni
 
 From the menu bar you can see, per vehicle:
 
-- battery percentage and range
-- charging state (charging / plugged in, not charging / not plugged in)
-- lock state, with a one-click lock / unlock
+- battery percentage and range, and while charging the power and time to the charge limit
+- charging state (charging / plugged in, not charging / not plugged in) and the AC / DC charge limits
+- lock state, with a one-click lock / unlock, plus which door, the trunk or the hood is open
 - parked vs. driving (inferred from the ignition; Bluelink USA reports no speed)
+- 12V battery level and tire pressure warnings
 - an optional **auto-lock**: if a car is left parked and unlocked for 15 minutes (configurable), the app locks it
+
+And you can send the car commands: start / stop the climate (with temperature and defrost), start / stop charging, set charge limits, flash the lights or honk, and open its last known position in Google Maps.
 
 Pure Swift, no dependencies, no Python. Talks directly to `api.telematics.hyundaiusa.com` using the same unofficial API as the MyHyundai app. Credentials live in your macOS Keychain.
 
@@ -23,7 +26,7 @@ Pure Swift, no dependencies, no Python. Talks directly to `api.telematics.hyunda
 
 macOS 14 (Sonoma) or newer, Apple Silicon or Intel.
 
-To start it at login: System Settings → General → Login Items → add Ioniq Bar.
+To start it at login: Settings → General → **Launch at login**.
 
 ## How it refreshes
 
@@ -43,6 +46,25 @@ Each unlock gets **one** attempt. If the car rejects the lock, the app does not 
 
 Because the app only sees what the car has reported to Hyundai, a car that never reports its unlock cannot be auto-locked.
 
+## Remote commands
+
+The **Climate**, **Charging** and **Car** menus under a vehicle send commands through Hyundai, which wakes the car over cellular. Each command is confirmed by the car before the app updates.
+
+- **Climate** — start at the temperature and duration set in Settings → Remote climate (default 70 °F for 10 min), optionally with defrost and rear-window heat; or stop.
+- **Charging** — start or stop charging (needs the car to be plugged in), and set the AC and DC charge limits in 10% steps.
+- **Car** — *Find in Google Maps* asks Hyundai for the car's last known position and opens it in your default browser. *Flash lights* and *Horn and lights* help find the car in a lot.
+
+## Notifications
+
+When running from `IoniqBar.app` (macOS asks for permission the first time), the app can notify you when:
+
+- charging finishes (on by default)
+- the battery drops below a threshold (default 20%, on by default)
+- a car **without** auto-lock has been parked and unlocked for a while (off by default; a reminder, not a lock)
+- an auto-lock fires or fails
+
+All of these are in Settings → Notifications. The menu bar item itself can show battery %, range, both, or just the icon (Settings → Menu bar).
+
 ## Command-line tool
 
 `ioniq-cli` exercises the same API from a terminal and is handy for debugging:
@@ -54,7 +76,15 @@ export BLUELINK_USERNAME=you@example.com BLUELINK_PASSWORD=… BLUELINK_PIN=1234
 .build/debug/ioniq-cli status            # cached; add --force to wake the car
 .build/debug/ioniq-cli lock --vin KMH…
 .build/debug/ioniq-cli unlock --vin KMH…
+.build/debug/ioniq-cli climate-start --temp 72 --minutes 10 --defrost
+.build/debug/ioniq-cli climate-stop
+.build/debug/ioniq-cli charge-start           # or charge-stop
+.build/debug/ioniq-cli charge-limits --ac 80 --dc 100
+.build/debug/ioniq-cli locate                 # prints coordinates and a Google Maps link
+.build/debug/ioniq-cli lights                 # or horn (horn and lights)
 ```
+
+`--vin` is optional when the account has a single vehicle.
 
 Add `--raw` to print every API response to stderr. Tokens, password, PIN and personal data (name, email, phone, address, account numbers, vehicle location) are redacted; VINs stay visible.
 
@@ -76,6 +106,8 @@ Releases are built by GitHub Actions when a `v*` tag is pushed.
 
 - **"Sign-in failed"** — check email, password and PIN in Settings → **Test**. The PIN is the 4-digit Bluelink PIN you set in the MyHyundai app, not your password.
 - **"The vehicle is still processing a previous request"** — Hyundai is busy with an earlier command (often a force refresh). Wait a minute.
+- **"The vehicle rejected the … command"** — the car refused, for example *charge start* while unplugged, or *climate start* with a door open. The app does not retry.
+- **"no location for this vehicle"** — Hyundai has no position fix for the car yet. Try *Refresh from car…* once, then *Find in Google Maps* again.
 - **Lock state wrong / stale** — the app shows what the car last reported. Use **Refresh from car…** once to be sure.
 - **Keychain prompt after updating** — the app is ad-hoc signed, so each new build is a new identity to Keychain. Click **Always Allow**.
 - **Debug log** — Settings → Diagnostics → *Log API responses* writes API traffic to `~/Library/Logs/IoniqBar/bluelink.log` with tokens, credentials and personal data (name, email, phone, address, account numbers, vehicle location) redacted. VINs stay visible. Attach it to bug reports.

@@ -160,30 +160,54 @@ public final class BluelinkUSAClient: Sendable {
         return BluelinkParsing.snapshot(identity: vehicle, statusRoot: root, fetchedAt: now())
     }
 
+    // MARK: Location
+
+    /// Last known position from Hyundai. Throws `invalidResponse` when the
+    /// server has no fix (it answers with 0,0 or without `coord`).
+    public func location(of vehicle: VehicleIdentity, credentials: BluelinkCredentials,
+                         token: AuthToken) async throws -> VehicleLocation {
+        let request = makeRequest("GET", path: "/ac/v2/rcs/rfc/findMyCar",
+                                  headers: vehicleHeaders(credentials, token, vehicle))
+        let (data, _) = try await perform(request, label: "findMyCar")
+        guard let location = BluelinkParsing.location(from: try JSON.parse(data)) else {
+            throw BluelinkError.invalidResponse("no location for this vehicle")
+        }
+        return location
+    }
+
     // MARK: Commands
+
+    /// Sends a remote command and returns the transaction id to poll, if Hyundai gave one.
+    public func send(_ command: RemoteCommand, vehicle: VehicleIdentity, credentials: BluelinkCredentials,
+                     token: AuthToken) async throws -> String? {
+        if command.requiresElectricVehicle, !vehicle.isElectric {
+            throw BluelinkError.api(code: "unsupported", subCode: nil,
+                                    message: "\(command.name) is only available for electric vehicles")
+        }
+        var headers = vehicleHeaders(credentials, token, vehicle)
+        if command.sendsAppCloudVIN { headers["APPCLOUD-VIN"] = vehicle.vin }
+        let request = makeRequest("POST", path: command.path(for: vehicle), headers: headers,
+                                  body: command.body(username: credentials.username, vehicle: vehicle))
+        let (_, http) = try await perform(request, label: command.name)
+        for key in ["tmsTid", "transactionId", "Xid"] {
+            if let value = http.value(forHTTPHeaderField: key), !value.isEmpty { return value }
+        }
+        log?("\(command.name): no transaction id in response headers")
+        return nil
+    }
 
     /// Sends lock/unlock and returns the transaction id to poll, if Hyundai gave one.
     public func sendLock(_ action: LockAction, vehicle: VehicleIdentity, credentials: BluelinkCredentials,
                          token: AuthToken) async throws -> String? {
-        var headers = vehicleHeaders(credentials, token, vehicle)
-        headers["APPCLOUD-VIN"] = vehicle.vin
-        let path = action == .lock ? "/ac/v2/rcs/rdo/off" : "/ac/v2/rcs/rdo/on"
-        let request = makeRequest("POST", path: path, headers: headers,
-                                  body: ["userName": credentials.username, "vin": vehicle.vin])
-        let (_, http) = try await perform(request, label: action.rawValue)
-        for key in ["tmsTid", "transactionId", "Xid"] {
-            if let value = http.value(forHTTPHeaderField: key), !value.isEmpty { return value }
-        }
-        log?("\(action.rawValue): no transaction id in response headers")
-        return nil
+        try await send(action == .lock ? .lock : .unlock, vehicle: vehicle, credentials: credentials, token: token)
     }
 
     public func actionStatus(id: String, vehicle: VehicleIdentity, credentials: BluelinkCredentials,
-                             token: AuthToken) async throws -> ActionStatus {
+                             token: AuthToken, serviceType: String = "REMOTE_POLL") async throws -> ActionStatus {
         var headers = vehicleHeaders(credentials, token, vehicle)
         headers["tid"] = id
         headers["login_id"] = credentials.username
-        headers["service_type"] = "REMOTE_POLL"
+        headers["service_type"] = serviceType
         let request = makeRequest("GET", path: "/ac/v2/rmt/getRunningStatus", headers: headers)
         let (data, _) = try await perform(request, label: "actionStatus")
         guard !data.isEmpty, let root = try? JSON.parse(data) else { return .pending }
@@ -195,10 +219,12 @@ public final class BluelinkUSAClient: Sendable {
     }
 
     public func awaitAction(id: String, vehicle: VehicleIdentity, credentials: BluelinkCredentials, token: AuthToken,
+                            serviceType: String = "REMOTE_POLL",
                             timeout: TimeInterval = 120, interval: TimeInterval = 2) async throws -> ActionStatus {
         let deadline = now().addingTimeInterval(timeout)
         while true {
-            let status = try await actionStatus(id: id, vehicle: vehicle, credentials: credentials, token: token)
+            let status = try await actionStatus(id: id, vehicle: vehicle, credentials: credentials, token: token,
+                                                serviceType: serviceType)
             if status != .pending { return status }
             if now() >= deadline { return .timeout }
             try await sleep(interval)

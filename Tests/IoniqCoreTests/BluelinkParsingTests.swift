@@ -41,6 +41,35 @@ final class BluelinkParsingTests: XCTestCase {
         XCTAssertEqual(snapshot.fetchedAt, t0)
         XCTAssertEqual(snapshot.chargeState, .charging)
         XCTAssertEqual(snapshot.motionState, .parked)
+        XCTAssertEqual(snapshot.openParts, [])
+        XCTAssertEqual(snapshot.minutesToTargetCharge, 95)
+        XCTAssertEqual(snapshot.chargeLimitAC, 80)
+        XCTAssertEqual(snapshot.chargeLimitDC, 100)
+        XCTAssertEqual(snapshot.climateOn, false)
+        XCTAssertEqual(snapshot.tirePressureWarning, false)
+        XCTAssertNil(snapshot.chargingPowerKW)
+        XCTAssertNil(snapshot.location, "0,0 means Hyundai has no fix")
+    }
+
+    func testSnapshotNamesOpenPartsAndWarnings() {
+        let root: [String: Any] = ["vehicleStatus": [
+            "doorOpen": ["frontLeft": 1, "backRight": "1"],
+            "trunkOpen": true,
+            "hoodOpen": 0,
+            "airCtrlOn": true,
+            "tirePressureLamp": ["tirePressureWarningLampAll": 0, "tirePressureWarningLampRearLeft": 1],
+            "vehicleLocation": ["coord": ["lat": 37.0, "lon": -122.0, "alt": 5]],
+            "evStatus": ["batteryCharge": false, "remainTime2": ["atc": ["value": 95]], "realTimePower": 7.2],
+        ]]
+        let snapshot = BluelinkParsing.snapshot(identity: .ioniq, statusRoot: root, fetchedAt: t0)
+        XCTAssertEqual(snapshot.doorsOpen, true)
+        XCTAssertEqual(snapshot.openParts, ["front left door", "rear right door", "trunk"])
+        XCTAssertEqual(snapshot.climateOn, true)
+        XCTAssertEqual(snapshot.tirePressureWarning, true)
+        XCTAssertEqual(snapshot.location?.latitude, 37.0)
+        XCTAssertEqual(snapshot.location?.longitude, -122.0)
+        XCTAssertNil(snapshot.minutesToTargetCharge, "time-to-full only matters while charging")
+        XCTAssertEqual(snapshot.chargingPowerKW, 7.2)
     }
 
     func testSnapshotIsLenientAboutTypes() {
@@ -73,6 +102,9 @@ final class BluelinkParsingTests: XCTestCase {
         XCTAssertNil(snapshot.doorsOpen)
         XCTAssertNil(snapshot.batteryPercent)
         XCTAssertNil(snapshot.lastUpdatedAt)
+        XCTAssertNil(snapshot.climateOn)
+        XCTAssertNil(snapshot.tirePressureWarning)
+        XCTAssertNil(snapshot.chargeLimitAC)
         XCTAssertEqual(snapshot.chargeState, .unknown)
         XCTAssertEqual(snapshot.motionState, .unknown)
     }

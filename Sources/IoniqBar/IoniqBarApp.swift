@@ -21,6 +21,7 @@ struct IoniqBarApp: App {
         } label: {
             StatusLabel(
                 vehicle: store.menuBarVehicle,
+                style: store.settings.menuBarLabelStyle,
                 isConfigured: store.isConfigured,
                 hasError: store.globalError != nil
                     || store.menuBarVehicle.map { store.errors[$0.vin] != nil } ?? false

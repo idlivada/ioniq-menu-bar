@@ -36,6 +36,32 @@ public enum MotionState: String, Codable, Sendable {
     case unknown
 }
 
+/// Where the car last reported itself. Comes from the `findMyCar` endpoint or,
+/// when Hyundai includes it, from the status response.
+public struct VehicleLocation: Hashable, Codable, Sendable {
+    public var latitude: Double
+    public var longitude: Double
+    public var altitude: Double?
+    public var reportedAt: Date?
+
+    public init(latitude: Double, longitude: Double, altitude: Double? = nil, reportedAt: Date? = nil) {
+        self.latitude = latitude
+        self.longitude = longitude
+        self.altitude = altitude
+        self.reportedAt = reportedAt
+    }
+
+    /// Opens a pin at the coordinate in Google Maps (web, so the default browser handles it).
+    public var googleMapsURL: URL {
+        var components = URLComponents(string: "https://www.google.com/maps/search/")!
+        components.queryItems = [
+            URLQueryItem(name: "api", value: "1"),
+            URLQueryItem(name: "query", value: "\(latitude),\(longitude)"),
+        ]
+        return components.url!
+    }
+}
+
 /// One vehicle's state as last reported to Hyundai. Optionals mean "the API did
 /// not say", which the UI shows as unknown rather than guessing.
 public struct VehicleSnapshot: Hashable, Codable, Sendable, Identifiable {
@@ -47,6 +73,8 @@ public struct VehicleSnapshot: Hashable, Codable, Sendable, Identifiable {
     public var isLocked: Bool?
     /// True if any door, the trunk or the hood is open; nil when the API reported none of them.
     public var doorsOpen: Bool?
+    /// Human-readable names of whatever is open ("front left door", "trunk", "hood").
+    public var openParts: [String] = []
     public var batteryPercent: Int?
     public var isCharging: Bool?
     public var isPluggedIn: Bool?
@@ -55,6 +83,18 @@ public struct VehicleSnapshot: Hashable, Codable, Sendable, Identifiable {
     public var rangeMiles: Double?
     public var battery12VPercent: Int?
     public var odometerMiles: Double?
+    /// Minutes until the current charge reaches its target, when charging.
+    public var minutesToTargetCharge: Int?
+    /// Instantaneous charging power in kW, when Hyundai reports it.
+    public var chargingPowerKW: Double?
+    /// Target state of charge for AC (plug type 1) and DC (plug type 0) charging.
+    public var chargeLimitAC: Int?
+    public var chargeLimitDC: Int?
+    /// Remote climate (HVAC) currently running.
+    public var climateOn: Bool?
+    /// Any tire pressure warning lamp lit.
+    public var tirePressureWarning: Bool?
+    public var location: VehicleLocation?
     /// When the car last reported this state to Hyundai (not when we fetched it).
     public var lastUpdatedAt: Date?
     public var fetchedAt: Date

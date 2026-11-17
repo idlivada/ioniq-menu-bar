@@ -13,6 +13,8 @@ struct SettingsView: View {
     @State private var connectionMessage: String?
     @State private var connectionFailed = false
     @State private var isTesting = false
+    @State private var launchAtLogin = LaunchAtLogin.isEnabled
+    @State private var launchAtLoginError: String?
 
     private var hasSavedCredentials: Bool { KeychainStore.loadCredentials() != nil }
 
@@ -53,13 +55,48 @@ struct SettingsView: View {
                     .foregroundStyle(.secondary)
             }
 
-            Section("Refresh") {
+            Section("General") {
+                Toggle("Launch at login", isOn: $launchAtLogin)
+                    .disabled(!LaunchAtLogin.isAvailable)
+                    .onChange(of: launchAtLogin) { _, enabled in
+                        do {
+                            try LaunchAtLogin.set(enabled)
+                            launchAtLoginError = nil
+                        } catch {
+                            launchAtLoginError = error.localizedDescription
+                            launchAtLogin = LaunchAtLogin.isEnabled
+                        }
+                    }
+                if !LaunchAtLogin.isAvailable {
+                    Text("Available when running from IoniqBar.app.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                } else if let launchAtLoginError {
+                    Text(launchAtLoginError)
+                        .font(.caption)
+                        .foregroundStyle(.red)
+                }
                 Stepper("Check Hyundai every \(settings.pollMinutes) min",
                         value: $settings.pollMinutes, in: AppSettings.pollRange)
                     .onChange(of: settings.pollMinutes) { store.applySettingsChange() }
                 Text("Reads the last state the car reported. Use “Refresh from car” in the menu to wake the car for a live reading; doing that often drains the 12V battery.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
+            }
+
+            Section("Menu bar") {
+                Picker("Show next to the icon", selection: $settings.menuBarLabelStyle) {
+                    ForEach(MenuBarLabelStyle.allCases) { style in
+                        Text(style.title).tag(style)
+                    }
+                }
+                if store.vehicles.count > 1 {
+                    Picker("Vehicle", selection: $settings.menuBarVIN) {
+                        ForEach(store.vehicles) { vehicle in
+                            Text(vehicle.name).tag(Optional(vehicle.vin))
+                        }
+                    }
+                }
             }
 
             Section("Auto-lock") {
@@ -82,14 +119,34 @@ struct SettingsView: View {
                     .foregroundStyle(.secondary)
             }
 
-            if store.vehicles.count > 1 {
-                Section("Menu bar") {
-                    Picker("Show in menu bar", selection: $settings.menuBarVIN) {
-                        ForEach(store.vehicles) { vehicle in
-                            Text(vehicle.name).tag(Optional(vehicle.vin))
-                        }
-                    }
-                }
+            Section("Notifications") {
+                Toggle("Charging finished", isOn: $settings.notifyChargingComplete)
+                Toggle("Battery below \(settings.lowBatteryPercent)%", isOn: $settings.notifyLowBattery)
+                Stepper("Low battery threshold: \(settings.lowBatteryPercent)%",
+                        value: $settings.lowBatteryPercent, in: AppSettings.lowBatteryRange, step: 5)
+                    .disabled(!settings.notifyLowBattery)
+                Toggle("Left unlocked for \(settings.leftUnlockedMinutes) min (cars without auto-lock)",
+                       isOn: $settings.notifyLeftUnlocked)
+                    .onChange(of: settings.notifyLeftUnlocked) { store.applySettingsChange() }
+                Stepper("Remind after \(settings.leftUnlockedMinutes) min",
+                        value: $settings.leftUnlockedMinutes, in: AppSettings.leftUnlockedRange, step: 5)
+                    .disabled(!settings.notifyLeftUnlocked)
+                    .onChange(of: settings.leftUnlockedMinutes) { store.applySettingsChange() }
+                Text("Notifications need the app to run from IoniqBar.app, and macOS will ask for permission the first time.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+
+            Section("Remote climate") {
+                Stepper("Temperature: \(settings.climateTemperatureF)°F",
+                        value: $settings.climateTemperatureF, in: ClimateOptions.temperatureRange)
+                Stepper("Run for \(settings.climateDurationMinutes) min",
+                        value: $settings.climateDurationMinutes, in: ClimateOptions.durationRange)
+                Toggle("Defrost windshield", isOn: $settings.climateDefrost)
+                Toggle("Heat rear window and mirrors", isOn: $settings.climateHeating)
+                Text("Used by “Start climate” in the menu. Remote climate runs on the high-voltage battery and wakes the car over cellular.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             }
 
             Section("Diagnostics") {
@@ -109,8 +166,7 @@ struct SettingsView: View {
             }
         }
         .formStyle(.grouped)
-        .frame(width: 460)
-        .fixedSize(horizontal: false, vertical: true)
+        .frame(width: 480, height: 640)
     }
 
     private var canSubmit: Bool {

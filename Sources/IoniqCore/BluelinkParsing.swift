@@ -31,18 +31,50 @@ public enum BluelinkParsing {
 
         snapshot.isLocked = JSON.bool(JSON.value(status, "doorLock"))
 
-        let doorFlags = ["frontLeft", "frontRight", "backLeft", "backRight"]
-            .compactMap { JSON.bool(JSON.value(status, "doorOpen", $0)) }
-        let otherFlags = [JSON.bool(JSON.value(status, "trunkOpen")), JSON.bool(JSON.value(status, "hoodOpen"))]
-            .compactMap { $0 }
-        let openFlags = doorFlags + otherFlags
-        snapshot.doorsOpen = openFlags.isEmpty ? nil : openFlags.contains(true)
+        let doors: [(String, [String])] = [
+            ("front left door", ["doorOpen", "frontLeft"]), ("front right door", ["doorOpen", "frontRight"]),
+            ("rear left door", ["doorOpen", "backLeft"]), ("rear right door", ["doorOpen", "backRight"]),
+            ("trunk", ["trunkOpen"]), ("hood", ["hoodOpen"]),
+        ]
+        var reportedAny = false
+        for (name, path) in doors {
+            guard let open = JSON.bool(JSON.value(status, path: path)) else { continue }
+            reportedAny = true
+            if open { snapshot.openParts.append(name) }
+        }
+        snapshot.doorsOpen = reportedAny ? !snapshot.openParts.isEmpty : nil
 
         snapshot.batteryPercent = JSON.int(JSON.value(status, "evStatus", "batteryStatus"))
         snapshot.isCharging = JSON.bool(JSON.value(status, "evStatus", "batteryCharge"))
         // batteryPlugin is an int plug type (0 = none); any non-zero value means plugged in.
         snapshot.isPluggedIn = JSON.bool(JSON.value(status, "evStatus", "batteryPlugin"))
         snapshot.engineRunning = JSON.bool(JSON.value(status, "engine"))
+        snapshot.climateOn = JSON.bool(JSON.value(status, "airCtrlOn"))
+
+        if snapshot.isCharging == true,
+           let minutes = JSON.int(JSON.value(status, "evStatus", "remainTime2", "atc", "value")), minutes > 0 {
+            snapshot.minutesToTargetCharge = minutes
+        }
+        if let power = JSON.double(JSON.value(status, "evStatus", "realTimePower")), power > 0 {
+            snapshot.chargingPowerKW = power
+        }
+        if let targets = JSON.value(status, "evStatus", "reservChargeInfos", "targetSOClist") as? [Any] {
+            for target in targets {
+                guard let level = JSON.int(JSON.value(target, "targetSOClevel")) else { continue }
+                switch JSON.int(JSON.value(target, "plugType")) {
+                case 1: snapshot.chargeLimitAC = level
+                case 0: snapshot.chargeLimitDC = level
+                default: break
+                }
+            }
+        }
+
+        if let lamps = JSON.value(status, "tirePressureLamp") as? [String: Any] {
+            let lit = lamps.values.compactMap { JSON.bool($0) }
+            snapshot.tirePressureWarning = lit.isEmpty ? nil : lit.contains(true)
+        }
+
+        snapshot.location = location(from: JSON.value(status, "vehicleLocation"))
 
         let rangePath = ["evStatus", "drvDistance", "0", "rangeByFuel", "evModeRange"]
         if let value = JSON.double(JSON.value(status, path: rangePath + ["value"])) {
@@ -56,6 +88,19 @@ public enum BluelinkParsing {
         snapshot.odometerMiles = JSON.double(JSON.value(status, "odometer"))
         snapshot.lastUpdatedAt = parseDate(JSON.string(JSON.value(status, "dateTime")))
         return snapshot
+    }
+
+    /// Parses a `findMyCar` response or the `vehicleLocation` block of a status
+    /// response. Hyundai sends 0,0 when it has no fix; that is treated as unknown.
+    public static func location(from root: Any?) -> VehicleLocation? {
+        guard let root,
+              let lat = JSON.double(JSON.value(root, "coord", "lat")),
+              let lon = JSON.double(JSON.value(root, "coord", "lon")),
+              (-90...90).contains(lat), (-180...180).contains(lon),
+              lat != 0 || lon != 0 else { return nil }
+        let altitude = JSON.double(JSON.value(root, "coord", "alt"))
+        let reported = parseDate(JSON.string(JSON.value(root, "time")))
+        return VehicleLocation(latitude: lat, longitude: lon, altitude: altitude, reportedAt: reported)
     }
 
     /// Accepts "2026-11-15T18:20:30Z", "2026-11-15T18:20:30.000Z", compact

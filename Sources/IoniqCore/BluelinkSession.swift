@@ -36,31 +36,58 @@ public actor BluelinkSession {
         }
     }
 
-    /// Locks or unlocks, waits for the car to confirm, then re-reads the cached
-    /// state. The confirmed lock state overrides the re-read in case Hyundai's
-    /// cache lags the car by a few seconds.
-    public func setLocked(_ locked: Bool, vehicle: VehicleIdentity) async throws -> VehicleSnapshot {
-        let action: LockAction = locked ? .lock : .unlock
+    public func location(of vehicle: VehicleIdentity) async throws -> VehicleLocation {
+        try await withToken { token in
+            try await self.client.location(of: vehicle, credentials: self.credentials, token: token)
+        }
+    }
+
+    // MARK: Commands
+
+    /// Sends a command and waits for the car to confirm it. Throws
+    /// `actionFailed` / `actionTimeout` when it does not.
+    public func run(_ command: RemoteCommand, vehicle: VehicleIdentity) async throws {
         let transactionID = try await withToken { token in
-            try await self.client.sendLock(action, vehicle: vehicle, credentials: self.credentials, token: token)
+            try await self.client.send(command, vehicle: vehicle, credentials: self.credentials, token: token)
         }
-        if let transactionID {
-            let result = try await withToken { token in
-                try await self.client.awaitAction(id: transactionID, vehicle: vehicle,
-                                                  credentials: self.credentials, token: token)
-            }
-            switch result {
-            case .failed: throw BluelinkError.actionFailed(action.rawValue)
-            case .timeout: throw BluelinkError.actionTimeout
-            case .success, .pending: break
-            }
-        } else {
-            // No transaction id to poll; give the car a moment before reading back.
+        guard let transactionID else {
+            // No transaction id to poll; give the car a moment before anyone reads back.
             try await Task.sleep(for: .seconds(5))
+            return
         }
+        let result = try await withToken { token in
+            try await self.client.awaitAction(id: transactionID, vehicle: vehicle, credentials: self.credentials,
+                                              token: token, serviceType: command.pollServiceType)
+        }
+        switch result {
+        case .failed: throw BluelinkError.actionFailed(command.name)
+        case .timeout: throw BluelinkError.actionTimeout
+        case .success, .pending: break
+        }
+    }
+
+    /// Runs a state-changing command, then re-reads the cached state. Fields
+    /// the command just set override the re-read, because Hyundai's cache can
+    /// lag the car by a few seconds.
+    public func perform(_ command: RemoteCommand, vehicle: VehicleIdentity) async throws -> VehicleSnapshot {
+        try await run(command, vehicle: vehicle)
         var snapshot = try await status(of: vehicle)
-        snapshot.isLocked = locked
+        switch command {
+        case .lock: snapshot.isLocked = true
+        case .unlock: snapshot.isLocked = false
+        case .startClimate: snapshot.climateOn = true
+        case .stopClimate: snapshot.climateOn = false
+        case .setChargeLimits(let ac, let dc):
+            snapshot.chargeLimitAC = ac
+            snapshot.chargeLimitDC = dc
+        case .startCharge, .stopCharge, .flashLights, .hornAndLights: break
+        }
         return snapshot
+    }
+
+    /// Locks or unlocks, waits for the car to confirm, then re-reads the cached state.
+    public func setLocked(_ locked: Bool, vehicle: VehicleIdentity) async throws -> VehicleSnapshot {
+        try await perform(locked ? .lock : .unlock, vehicle: vehicle)
     }
 
     /// Drops any cached state and signs in from scratch.

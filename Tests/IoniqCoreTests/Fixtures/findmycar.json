@@ -1,0 +1,7 @@
+{
+  "coord": { "alt": 12.0, "lon": -122.0, "type": 0.0, "lat": 37.0 },
+  "head": 180,
+  "speed": { "unit": 0, "value": 0 },
+  "accuracy": { "hdop": 0, "pdop": 0 },
+  "time": "20261115182030"
+}

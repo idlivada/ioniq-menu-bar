@@ -5,8 +5,13 @@ import IoniqCore
 //
 //   ioniq-cli vehicles
 //   ioniq-cli status [--force] [--vin VIN]
-//   ioniq-cli lock --vin VIN
-//   ioniq-cli unlock --vin VIN
+//   ioniq-cli lock | unlock            --vin VIN (optional with one vehicle)
+//   ioniq-cli climate-start [--temp 70] [--minutes 10] [--defrost] [--heat]
+//   ioniq-cli climate-stop
+//   ioniq-cli charge-start | charge-stop
+//   ioniq-cli charge-limits --ac 80 --dc 100
+//   ioniq-cli locate                   prints the location and a Google Maps link
+//   ioniq-cli lights | horn
 //
 // Credentials come from BLUELINK_USERNAME, BLUELINK_PASSWORD, BLUELINK_PIN.
 // Add --raw to echo every (redacted) API response to stderr.
@@ -24,6 +29,19 @@ struct VehicleList: Encodable {
 struct SnapshotList: Encodable {
     let ok = true
     let vehicles: [VehicleSnapshot]
+}
+
+struct Done: Encodable {
+    let ok = true
+    let command: String
+    let vin: String
+}
+
+struct LocationResult: Encodable {
+    let ok = true
+    let vin: String
+    let location: VehicleLocation
+    let googleMapsURL: URL
 }
 
 @main
@@ -47,7 +65,16 @@ enum CLI {
 
     static func usage() -> Never {
         FileHandle.standardError.write(Data("""
-        usage: ioniq-cli <vehicles|status [--force] [--vin VIN]|lock --vin VIN|unlock --vin VIN> [--raw]
+        usage: ioniq-cli <command> [--vin VIN] [--raw]
+          vehicles
+          status [--force]
+          lock | unlock
+          climate-start [--temp F] [--minutes N] [--defrost] [--heat]
+          climate-stop
+          charge-start | charge-stop
+          charge-limits --ac PCT --dc PCT
+          locate
+          lights | horn
         env:   BLUELINK_USERNAME BLUELINK_PASSWORD BLUELINK_PIN
 
         """.utf8))
@@ -58,12 +85,19 @@ enum CLI {
         let arguments = Array(CommandLine.arguments.dropFirst())
         guard let command = arguments.first, !command.hasPrefix("-") else { usage() }
 
-        let raw = arguments.contains("--raw")
-        let force = arguments.contains("--force")
-        var requestedVIN: String?
-        if let index = arguments.firstIndex(of: "--vin"), index + 1 < arguments.count {
-            requestedVIN = arguments[index + 1]
+        func flag(_ name: String) -> Bool { arguments.contains(name) }
+        func value(_ name: String) -> String? {
+            guard let index = arguments.firstIndex(of: name), index + 1 < arguments.count else { return nil }
+            return arguments[index + 1]
         }
+        func intValue(_ name: String, default fallback: Int) -> Int {
+            guard let raw = value(name) else { return fallback }
+            guard let parsed = Int(raw) else { fail("\(name) needs a whole number, got \(raw)", code: 2) }
+            return parsed
+        }
+
+        let raw = flag("--raw")
+        let requestedVIN = value("--vin")
 
         let environment = ProcessInfo.processInfo.environment
         guard let username = environment["BLUELINK_USERNAME"], !username.isEmpty,
@@ -89,6 +123,24 @@ enum CLI {
             return [match]
         }
 
+        func singleVehicle() async throws -> VehicleIdentity {
+            let vehicles = try await targetVehicles()
+            guard vehicles.count == 1, let vehicle = vehicles.first else {
+                fail("This account has \(vehicles.count) vehicles; pass --vin to choose one.", code: 2)
+            }
+            return vehicle
+        }
+
+        func perform(_ remote: RemoteCommand) async throws {
+            let vehicle = try await singleVehicle()
+            if remote.changesVehicleState {
+                emit(SnapshotList(vehicles: [try await session.perform(remote, vehicle: vehicle)]))
+            } else {
+                try await session.run(remote, vehicle: vehicle)
+                emit(Done(command: remote.name, vin: vehicle.vin))
+            }
+        }
+
         do {
             switch command {
             case "vehicles":
@@ -96,16 +148,40 @@ enum CLI {
             case "status":
                 var snapshots: [VehicleSnapshot] = []
                 for vehicle in try await targetVehicles() {
-                    snapshots.append(try await session.status(of: vehicle, forceRefresh: force))
+                    snapshots.append(try await session.status(of: vehicle, forceRefresh: flag("--force")))
                 }
                 emit(SnapshotList(vehicles: snapshots))
-            case "lock", "unlock":
-                let vehicles = try await targetVehicles()
-                guard vehicles.count == 1, let vehicle = vehicles.first else {
-                    fail("This account has \(vehicles.count) vehicles; pass --vin to choose one.", code: 2)
+            case "lock":
+                try await perform(.lock)
+            case "unlock":
+                try await perform(.unlock)
+            case "climate-start":
+                let options = ClimateOptions(temperatureF: intValue("--temp", default: 70),
+                                             defrost: flag("--defrost"), heating: flag("--heat"),
+                                             durationMinutes: intValue("--minutes", default: 10))
+                try await perform(.startClimate(options))
+            case "climate-stop":
+                try await perform(.stopClimate)
+            case "charge-start":
+                try await perform(.startCharge)
+            case "charge-stop":
+                try await perform(.stopCharge)
+            case "charge-limits":
+                guard let ac = value("--ac").flatMap(Int.init), let dc = value("--dc").flatMap(Int.init) else {
+                    fail("charge-limits needs --ac PCT and --dc PCT", code: 2)
                 }
-                let snapshot = try await session.setLocked(command == "lock", vehicle: vehicle)
-                emit(SnapshotList(vehicles: [snapshot]))
+                guard RemoteCommand.chargeLimitRange.contains(ac), RemoteCommand.chargeLimitRange.contains(dc) else {
+                    fail("Charge limits must be between \(RemoteCommand.chargeLimitRange.lowerBound) and \(RemoteCommand.chargeLimitRange.upperBound).", code: 2)
+                }
+                try await perform(.setChargeLimits(ac: ac, dc: dc))
+            case "locate":
+                let vehicle = try await singleVehicle()
+                let location = try await session.location(of: vehicle)
+                emit(LocationResult(vin: vehicle.vin, location: location, googleMapsURL: location.googleMapsURL))
+            case "lights":
+                try await perform(.flashLights)
+            case "horn":
+                try await perform(.hornAndLights)
             default:
                 usage()
             }
