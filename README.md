@@ -130,4 +130,6 @@ The first launch of such a build prompts once per credential item (click **Alway
 
 ## License
 
-MIT.
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](https://github.com/the-shop/mitnc/blob/main/LICENSE)
+
+[MIT + NO CLAUDE License (`MITNC-1.0`)](LICENSE): MIT-style terms for everyone except Anthropic, PBC and its affiliates. This is a source-available license, not an OSI-approved open source license. See [the-shop/mitnc](https://github.com/the-shop/mitnc) for details.
